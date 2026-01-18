@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SillyTavern 日志</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #0c0c0c;
+            color: #cccccc;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .header {
+            background: #1e1e1e;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #333;
+        }
+
+        /* 实例选择器 */
+        .instance-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .instance-selector label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .instance-selector select {
+            padding: 5px 10px;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            background: #252526;
+            color: #ccc;
+            font-size: 12px;
+            outline: none;
+            min-width: 160px;
+            cursor: pointer;
+        }
+
+        .instance-selector select:focus {
+            border-color: #0e639c;
+        }
+
+        .instance-selector select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .search-box {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .search-input {
+            width: 180px;
+            padding: 5px 10px;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            background: #252526;
+            color: #ccc;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #0e639c;
+        }
+
+        .search-input::placeholder {
+            color: #666;
+        }
+
+        /* 日志内容区域 - PowerShell 风格 */
+        .log-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 12px;
+            font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.35;
+            background: #0c0c0c;
+        }
+
+        /* 日志行 - 紧凑显示 */
+        .log-line {
+            color: #cccccc;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .log-line.error {
+            color: #f14c4c;
+        }
+
+        .log-line.warn {
+            color: #cca700;
+        }
+
+        .log-line.success {
+            color: #23d18b;
+        }
+
+        /* 语法高亮 - PowerShell 风格 */
+        .hl-keyword { color: #569cd6; }
+        .hl-string { color: #ce9178; }
+        .hl-path { color: #4ec9b0; }
+        .hl-method { color: #dcdcaa; }
+        .hl-error { color: #f14c4c; }
+        .hl-success { color: #4ec9b0; }
+        .hl-warn { color: #cca700; }
+        .hl-bracket { color: #ffd700; }
+        .hl-url { color: #3794ff; }
+        .hl-timestamp { color: #6a9955; }
+        .hl-number { color: #b5cea8; }
+
+        /* 底部工具栏 */
+        .footer {
+            background: #1e1e1e;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid #333;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn {
+            padding: 4px 10px;
+            border: 1px solid #3c3c3c;
+            border-radius: 3px;
+            background: #2d2d2d;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.15s;
+        }
+
+        .btn:hover {
+            background: #3c3c3c;
+            border-color: #0e639c;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .auto-scroll-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #888;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 32px;
+            height: 16px;
+            background: #3c3c3c;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toggle-switch.active {
+            background: #0e639c;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.2s;
+        }
+
+        .toggle-switch.active::after {
+            left: 18px;
+        }
+
+        .log-count {
+            color: #666;
+        }
+
+        /* 无日志提示 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state .hint {
+            margin-top: 6px;
+            font-size: 11px;
+            color: #555;
+        }
+
+        /* 滚动条样式 */
+        .log-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 0;
+        }
+
+        .log-container::-webkit-scrollbar-thumb:hover {
+            background: #4f4f4f;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="instance-selector">
+            <label>实例:</label>
+            <select id="instanceSelect">
+                <option value="">无运行中的实例</option>
+            </select>
+        </div>
+        <div class="search-box">
+            <input type="text" class="search-input" placeholder="搜索..." id="searchInput">
+        </div>
+    </div>
+
+    <div class="log-container" id="logContainer">
+        <div class="empty-state" id="emptyState">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>暂无日志</span>
+            <span class="hint">请先选择一个运行中的实例</span>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="btn-group">
+            <button class="btn" id="copyBtn">复制</button>
+            <button class="btn" id="exportBtn">导出</button>
+            <button class="btn" id="clearBtn">清除</button>
+            <button class="btn" id="refreshBtn">刷新</button>
+        </div>
+        <div class="log-count" id="logCount">0 行</div>
+        <div class="auto-scroll-toggle">
+            <span>自动滚动</span>
+            <div class="toggle-switch active" id="autoScrollToggle"></div>
+        </div>
+    </div>
+
+    <script>
+        // API (由 preload 脚本注入)
+        const api = window.logViewerAPI || {
+            getRunningInstances: async () => [],
+            getInstanceLogs: async (id) => [],
+            exportLog: async (options) => {},
+            clearLogs: async (id) => {},
+            onLogEntry: (callback) => {},
+            onInstancesChange: (callback) => {},
+        };
+
+        let currentInstanceId = '';
+        let logs = [];
+        let autoScroll = true;
+        let searchTerm = '';
+
+        // DOM 元素
+        const instanceSelect = document.getElementById('instanceSelect');
+        const logContainer = document.getElementById('logContainer');
+        const searchInput = document.getElementById('searchInput');
+        const logCount = document.getElementById('logCount');
+        const autoScrollToggle = document.getElementById('autoScrollToggle');
+
+        // 语法高亮函数 - PowerShell 风格
+        function highlightSyntax(text) {
+            let html = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+
+            const placeholders = [];
+            const placeholder = (match, cls) => {
+                const idx = placeholders.length;
+                placeholders.push({ match, cls });
+                return `\x00${idx}\x00`;
+            };
+
+            // 按优先级顺序替换
+            html = html.replace(/(https?:\/\/[^\s]+)/g, (m) => placeholder(m, 'hl-url'));
+            html = html.replace(/(\[\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}[^\]]*\]|\[\d{2}:\d{2}:\d{2}\])/g, (m) => placeholder(m, 'hl-timestamp'));
+            html = html.replace(/\b(GET|POST|PUT|DELETE|PATCH|OPTIONS|HEAD)\b/g, (m) => placeholder(m, 'hl-method'));
+            html = html.replace(/\b(error|Error|ERROR|failed|Failed|FAILED|exception|Exception|EXCEPTION|fatal|Fatal|FATAL)\b/g, (m) => placeholder(m, 'hl-error'));
+            html = html.replace(/\b(warning|Warning|WARNING|warn|Warn|WARN|deprecated|Deprecated)\b/g, (m) => placeholder(m, 'hl-warn'));
+            html = html.replace(/\b(success|Success|SUCCESS|ok|OK|completed|Completed|done|Done|ready|Ready|started|Started|listening|Listening)\b/g, (m) => placeholder(m, 'hl-success'));
+            html = html.replace(/("[^"]*")/g, (m) => placeholder(m, 'hl-string'));
+            html = html.replace(/('[^']*')/g, (m) => placeholder(m, 'hl-string'));
+            html = html.replace(/(\[[^\]\x00]*\])/g, (m) => placeholder(m, 'hl-bracket'));
+            html = html.replace(/([A-Z]:\\[^\s:*?"<>|]+)/gi, (m) => placeholder(m, 'hl-path'));
+            html = html.replace(/((?:\.\.?)?\/[a-zA-Z0-9_\-\.\/]+)/g, (m) => placeholder(m, 'hl-path'));
+            html = html.replace(/\b(true|false|null|undefined)\b/g, (m) => placeholder(m, 'hl-keyword'));
+            html = html.replace(/(?<![a-zA-Z_\x00])(-?(?:0x[0-9a-fA-F]+|\d+\.?\d*(?:[eE][+-]?\d+)?))(?![a-zA-Z_\x00])/g, (m) => placeholder(m, 'hl-number'));
+
+            html = html.replace(/\x00(\d+)\x00/g, (_, idx) => {
+                const p = placeholders[parseInt(idx)];
+                return `<span class="${p.cls}">${p.match}</span>`;
+            });
+
+            return html;
+        }
+
+        // 创建空状态
+        function createEmptyState(message = '暂无日志', hint = '请先选择一个运行中的实例') {
+            return `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    <span>${message}</span>
+                    <span class="hint">${hint}</span>
+                </div>
+            `;
+        }
+
+        // 渲染日志
+        function renderLogs() {
+            if (!currentInstanceId) {
+                logContainer.innerHTML = createEmptyState('暂无日志', '请先选择一个运行中的实例');
+                logCount.textContent = '0 行';
+                return;
+            }
+
+            let filteredLogs = logs;
+            if (searchTerm) {
+                filteredLogs = logs.filter(log =>
+                    log.message && log.message.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+
+            if (filteredLogs.length === 0) {
+                logContainer.innerHTML = createEmptyState('暂无日志', '服务器启动后日志将自动显示');
+                logCount.textContent = '0 行';
+                return;
+            }
+
+            logContainer.innerHTML = '';
+            filteredLogs.forEach(log => {
+                const line = document.createElement('div');
+                line.className = `log-line ${log.level || 'info'}`;
+                line.innerHTML = highlightSyntax(log.message || '');
+                logContainer.appendChild(line);
+            });
+
+            logCount.textContent = `${filteredLogs.length} 行`;
+
+            if (autoScroll) scrollToBottom();
+        }
+
+        // 滚动到底部
+        function scrollToBottom() {
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // 加载运行中实例列表
+        async function loadInstances() {
+            try {
+                const instances = await api.getRunningInstances();
+
+                instanceSelect.innerHTML = '';
+
+                if (instances.length === 0) {
+                    instanceSelect.innerHTML = '<option value="">无运行中的实例</option>';
+                    instanceSelect.disabled = true;
+                    currentInstanceId = '';
+                    logs = [];
+                    renderLogs();
+                    return;
+                }
+
+                instanceSelect.disabled = false;
+                instances.forEach(inst => {
+                    const option = document.createElement('option');
+                    option.value = inst.id;
+                    option.textContent = `${inst.name} (:${inst.port})`;
+                    instanceSelect.appendChild(option);
+                });
+
+                // 如果之前选中的实例还在运行，保持选中
+                const stillExists = instances.find(i => i.id === currentInstanceId);
+                if (stillExists) {
+                    instanceSelect.value = currentInstanceId;
+                } else {
+                    // 默认选第一个
+                    currentInstanceId = instances[0].id;
+                    instanceSelect.value = currentInstanceId;
+                }
+
+                await loadLogs();
+            } catch (e) {
+                console.error('加载实例列表失败:', e);
+            }
+        }
+
+        // 加载当前实例日志
+        async function loadLogs() {
+            if (!currentInstanceId) {
+                logs = [];
+                renderLogs();
+                return;
+            }
+
+            try {
+                logs = await api.getInstanceLogs(currentInstanceId);
+                renderLogs();
+            } catch (e) {
+                console.error('加载日志失败:', e);
+                logs = [];
+                renderLogs();
+            }
+        }
+
+        // 实例切换
+        instanceSelect.addEventListener('change', async () => {
+            currentInstanceId = instanceSelect.value;
+            await loadLogs();
+        });
+
+        // 搜索
+        searchInput.addEventListener('input', (e) => {
+            searchTerm = e.target.value;
+            renderLogs();
+        });
+
+        // 自动滚动开关
+        autoScrollToggle.addEventListener('click', () => {
+            autoScroll = !autoScroll;
+            autoScrollToggle.classList.toggle('active', autoScroll);
+            if (autoScroll) scrollToBottom();
+        });
+
+        // 复制按钮
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const text = logs.map(log => log.message).join('\n');
+            navigator.clipboard?.writeText(text);
+        });
+
+        // 导出按钮
+        document.getElementById('exportBtn').addEventListener('click', async () => {
+            const content = logs.map(log => log.message).join('\n');
+            const instance = instanceSelect.options[instanceSelect.selectedIndex]?.text || 'unknown';
+            const defaultName = `sillytavern-${instance.replace(/[^\w]/g, '_')}-${new Date().toISOString().slice(0, 10)}.log`;
+            try {
+                await api.exportLog({ content, defaultName });
+            } catch (e) {
+                console.error('导出失败:', e);
+            }
+        });
+
+        // 清除按钮
+        document.getElementById('clearBtn').addEventListener('click', async () => {
+            if (currentInstanceId) {
+                try {
+                    await api.clearLogs(currentInstanceId);
+                    logs = [];
+                    renderLogs();
+                } catch (e) {
+                    console.error('清除失败:', e);
+                }
+            }
+        });
+
+        // 刷新按钮
+        document.getElementById('refreshBtn').addEventListener('click', async () => {
+            await loadInstances();
+        });
+
+        // 监听新日志
+        api.onLogEntry?.((data) => {
+            if (data.instanceId === currentInstanceId) {
+                logs.push(data.entry);
+                if (logs.length > 1000) logs.shift();
+                renderLogs();
+            }
+        });
+
+        // 监听实例变化
+        api.onInstancesChange?.(() => {
+            loadInstances();
+        });
+
+        // 初始化
+        loadInstances();
+    </script>
+</body>
+</html>

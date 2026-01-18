@@ -1,0 +1,9 @@
+node_modules/
+node-runtime/
+dist/
+instances/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

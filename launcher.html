@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SillyTavern Launcher</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* 极光暗调 - 基础色板 */
+            --bg-dark: #090a10;
+            --bg-panel: #13141f;
+            --bg-gradient-start: #13141f;
+            --bg-gradient-end: #090a10;
+            
+            /* 玻璃拟态卡片 */
+            --glass-bg: rgba(30, 32, 48, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --glass-bg-hover: rgba(40, 44, 66, 0.6);
+            
+            /* 文本与强调色 */
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+            --accent: #7aa2f7;
+            --accent-glow: rgba(122, 162, 247, 0.4);
+            --success: #9ece6a;
+            --success-glow: rgba(158, 206, 106, 0.4);
+            --danger: #f7768e;
+            --warning: #e0af68;
+            
+            /* 其它 */
+            --border: rgba(255, 255, 255, 0.06);
+            --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
+            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', monospace;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            user-select: none;
+            margin: 0;
+            padding: 0;
+            outline: none; /* 移除默认 focus 轮廓，使用自定义 */
+        }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 0%, #1a1e2e 0%, var(--bg-dark) 80%);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        header {
+            height: 40px;
+            background: rgba(19, 20, 31, 0.6); /* 半透明背景 */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            -webkit-app-region: drag;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--accent);
+        }
+
+        .brand i {
+            font-size: 18px;
+        }
+
+        .btn-settings {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-settings:hover {
+            color: var(--accent);
+            background: rgba(122, 162, 247, 0.1);
+            border-color: var(--accent);
+            transform: rotate(30deg);
+        }
+
+        .btn-settings i {
+            font-size: 18px;
+        }
+
+        /* 主内容区 */
+        .container {
+            flex: 1;
+            padding: 16px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .container::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* 操作栏 (Dashboard Toolbar) */
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid var(--border); /* 使用变量统一边框色 */
+        }
+
+        .title-section h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+            margin-bottom: 2px;
+        }
+
+        .title-section p {
+            font-size: 12px;
+            color: var(--text-muted);
+            letter-spacing: 0.2px;
+        }
+
+        .actions-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* 统计区块设计 */
+        .stats-capsule {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            gap: 16px;
+        }
+
+        .stat-block {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .stat-block .label {
+            font-size: 9px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: -2px;
+        }
+
+        .stat-block .value {
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Cascadia Code', monospace;
+            color: var(--text-main);
+        }
+
+        .stat-block .value.success {
+            color: var(--success);
+            text-shadow: 0 0 8px rgba(158, 206, 106, 0.3);
+        }
+
+        .capsule-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border);
+        }
+
+        .v-divider {
+            width: 1px;
+            height: 32px;
+            background: var(--border);
+            margin: 0 4px;
+        }
+
+        /* 按钮重设 */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, #5d8df7 100%);
+            color: #000;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(122, 162, 247, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .btn-ghost {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-ghost:hover {
+            color: var(--text-main);
+            background: var(--bg-item);
+            border-color: var(--border);
+        }
+
+        /* 实例列表 */
+        #instanceList {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 玻璃拟态卡片 */
+        .instance-row {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid var(--glass-highlight);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 14px 24px;
+            gap: 24px;
+            transition: background 0.2s, box-shadow 0.2s, border-color 0.2s; /* 移除 transform 过渡 */
+            position: relative;
+            box-shadow: var(--shadow-sm);
+            /* 强制字体抗锯齿，进一步防止模糊 */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .instance-row:hover {
+            background: var(--glass-bg-hover);
+            /* transform: translateY(-2px);  <-- 移除此行，它是导致模糊的根源 */
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.25); /* 增强边框亮度作为反馈 */
+            z-index: 10;
+        }
+
+        /* 确保下拉菜单激活时卡片层级更高 */
+        .instance-row:has(.more-actions-dropdown:hover) {
+            z-index: 20;
+        }
+
+        /* 运行中卡片的高级光效 */
+        .instance-row.running {
+            background: linear-gradient(145deg, rgba(30, 32, 48, 0.6) 0%, rgba(15, 17, 26, 0.6) 100%);
+            border-left: 1px solid var(--glass-border); /* 重置左边框 */
+            box-shadow: 
+                0 0 0 1px rgba(158, 206, 106, 0.3), /* 绿色内辉光 */
+                0 8px 24px rgba(0, 0, 0, 0.6);
+        }
+
+        /* 移除旧的侧边条 */
+        .status-indicator {
+            display: none;
+        }
+
+        /* 状态微点 (替代侧边条) */
+        .instance-row::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+
+        .instance-row.running::before {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+            opacity: 1;
+        }
+
+        /* 实例核心信息区 */
+        .info-main {
+            flex: 2;
+            min-width: 180px;
+            padding-left: 4px;
+        }
+
+        .name-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .instance-name {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text-main);
+            letter-spacing: -0.01em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* 标签 */
+        .tag {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .tag.version {
+            color: var(--accent);
+            border: 1px solid rgba(122, 162, 247, 0.2);
+            background: rgba(122, 162, 247, 0.05);
+        }
+
+        .instance-path {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .instance-path i {
+            font-size: 10px;
+        }
+
+        /* 详情数据区 */
+        .info-details {
+            flex: 3;
+            display: flex;
+            gap: 40px;
+            color: var(--text-muted);
+        }
+
+        .detail-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            position: relative;
+        }
+
+        .detail-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.5;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .detail-label i {
+            font-size: 10px;
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        .detail-value {
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .branch-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .branch-badge.release {
+            background: rgba(158, 206, 106, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(158, 206, 106, 0.3);
+        }
+
+        .branch-badge.staging {
+            background: rgba(187, 154, 247, 0.1);
+            color: #bb9af7;
+            border: 1px solid rgba(187, 154, 247, 0.3);
+        }
+
+        .branch-badge.other {
+            background: rgba(86, 95, 137, 0.1);
+            color: var(--text-muted);
+            border: 1px solid rgba(86, 95, 137, 0.3);
+        }
+
+        .commit-hash {
+            font-family: 'Cascadia Code', monospace;
+            font-size: 11px;
+            opacity: 0.5;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* 运行状态 */
+        .info-status {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            min-width: 100px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #444;
+            flex-shrink: 0;
+        }
+
+        .instance-row.running .status-dot {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .instance-row.starting .status-dot {
+            background: var(--warning);
+            animation: pulse-warning 1s infinite;
+        }
+
+        .status-text {
+            font-weight: 500;
+        }
+
+        .instance-row.running .status-text {
+            color: var(--success);
+        }
+
+        .instance-row.starting .status-text {
+            color: var(--warning);
+        }
+
+        /* 操作按钮区 */
+        .actions {
+            flex: 2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            color: var(--text-main);
+            background: var(--border);
+            border-color: var(--text-muted);
+        }
+
+        .btn-icon.delete:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+            background: rgba(247, 118, 142, 0.1);
+        }
+
+        .btn-toggle {
+            padding: 0 20px;
+            height: 36px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 100px;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, var(--accent) 0%, #5d8df7 100%);
+            color: var(--bg-dark);
+        }
+
+        .btn-start:hover {
+            box-shadow: 0 2px 12px rgba(122, 162, 247, 0.4);
+        }
+
+        .btn-stop {
+            background: rgba(247, 118, 142, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .btn-stop:hover {
+            background: rgba(247, 118, 142, 0.2);
+        }
+
+        .btn-toggle:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 下拉菜单 (Dropdown) */
+        .more-actions-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: 160px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px) scale(0.95);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        /* 鼠标悬停在下拉容器上时显示菜单 */
+        .more-actions-dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .dropdown-item:hover {
+            background: var(--bg-item-hover);
+            color: var(--text-main);
+        }
+
+        .dropdown-item i {
+            width: 14px;
+            text-align: center;
+        }
+
+        .dropdown-item.delete:hover {
+            color: var(--danger);
+            background: rgba(247, 118, 142, 0.1);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            max-width: 300px;
+            line-height: 1.5;
+        }
+
+        /* 加载状态 */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        .loading i {
+            font-size: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        /* 动画 */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(158, 206, 106, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(158, 206, 106, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(158, 206, 106, 0); }
+        }
+
+        @keyframes pulse-warning {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 900px) {
+            .info-details {
+                gap: 24px;
+            }
+            
+            .detail-group:nth-child(3) {
+                display: none;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .info-details {
+                display: none;
+            }
+            
+            .info-status {
+                flex: 0;
+            }
+        }
+
+        /* 设置模态对话框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-dialog {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 400px;
+            max-width: 90vw;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-overlay.active .modal-dialog {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-main);
+            background: var(--border);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.2);
+        }
+
+        .form-group input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .form-group .hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .form-group .hint.warning {
+            color: var(--warning);
+        }
+
+        .form-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+        }
+
+        .form-toggle .toggle-label {
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--accent);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-switch.active::after {
+            left: 22px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .btn-modal {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-modal.secondary {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-modal.secondary:hover {
+            background: var(--text-muted);
+        }
+
+        .btn-modal.primary {
+            background: linear-gradient(135deg, var(--accent) 0%, #5d8df7 100%);
+            color: var(--bg-dark);
+        }
+
+        .btn-modal.primary:hover {
+            box-shadow: 0 2px 12px rgba(122, 162, 247, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>SillyTavern Launcher</span>
+    </div>
+</header>
+
+<div class="container">
+    <div class="action-bar">
+        <div class="title-section">
+            <h2>实例管理</h2>
+            <p>管理您的 SillyTavern 实例和运行状态</p>
+        </div>
+        <div class="actions-group">
+            <div class="stats-capsule">
+                <div class="stat-block">
+                    <span class="label">正在运行</span>
+                    <span class="value success" id="runningCount">0</span>
+                </div>
+                <div class="capsule-divider"></div>
+                <div class="stat-block">
+                    <span class="label">实例总数</span>
+                    <span class="value" id="totalCount">0</span>
+                </div>
+            </div>
+            <div class="v-divider"></div>
+            <button class="btn-ghost" id="btnAbout" title="关于">
+                <i class="fa-solid fa-circle-info"></i>
+            </button>
+            <button class="btn-primary" id="btnCreateInstance">
+                <i class="fa-solid fa-plus"></i>
+                <span>创建新实例</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="instanceList">
+        <div class="loading">
+            <i class="fa-solid fa-spinner"></i>
+        </div>
+    </div>
+</div>
+
+<!-- 设置模态对话框 -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="settingsModalTitle">实例设置</h3>
+            <button class="modal-close" onclick="closeSettingsModal()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="settingsName">实例名称</label>
+                <input type="text" id="settingsName" placeholder="输入实例名称">
+            </div>
+            <div class="form-group">
+                <label for="settingsPort">端口</label>
+                <input type="number" id="settingsPort" min="1" max="65535" placeholder="8000">
+                <div class="hint" id="settingsPortHint"></div>
+            </div>
+            <div class="form-group">
+                <div class="form-toggle">
+                    <span class="toggle-label">自动更新</span>
+                    <div class="toggle-switch" id="settingsAutoUpdate" onclick="toggleAutoUpdate()"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal secondary" onclick="closeSettingsModal()">取消</button>
+            <button class="btn-modal primary" onclick="saveSettings()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 关于模态对话框 -->
+<div class="modal-overlay" id="aboutModal">
+    <div class="modal-dialog about-dialog">
+        <div class="modal-header compact-header">
+            <h3>关于</h3>
+            <button class="modal-close" onclick="closeAboutModal()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-body about-body">
+            <div class="about-branding">
+                <div class="about-logo-wrapper">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="about-identity">
+                    <h2 class="app-name">SillyTavern Launcher</h2>
+                    <div class="version-tag" id="aboutVersion">v1.0.0</div>
+                </div>
+            </div>
+            
+            <div class="about-desc-box">
+                <p>专为 SillyTavern 打造的多实例管理工具</p>
+                <p>支持环境隔离、自动端口分配及版本管理</p>
+            </div>
+            
+            <div class="about-action-grid">
+                <button class="btn-about-action primary" id="btnCheckUpdate" onclick="checkLauncherUpdate()">
+                    <i class="fa-solid fa-rotate"></i> 检查更新
+                </button>
+                <button class="btn-about-action" onclick="openLink('https://github.com/SillyTavern/SillyTavern')">
+                    <i class="fa-brands fa-github"></i> GitHub
+                </button>
+                <button class="btn-about-action" onclick="openLink('https://docs.sillytavern.app/')">
+                    <i class="fa-solid fa-book"></i> 文档
+                </button>
+            </div>
+            
+            <div class="update-status-container">
+                <p class="update-status-text" id="updateStatus"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 关于对话框 - 精简版 */
+    .about-dialog {
+        width: 320px;
+        background: rgba(19, 20, 31, 0.95);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+
+    .compact-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .about-body {
+        padding: 20px 16px;
+    }
+
+    .about-branding {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .about-logo-wrapper {
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 100%);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        color: #fff;
+        box-shadow: 0 8px 16px rgba(59, 130, 246, 0.25);
+    }
+
+    .about-identity {
+        text-align: center;
+    }
+
+    .app-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-main);
+        margin: 0 0 4px 0;
+    }
+
+    .version-tag {
+        font-size: 11px;
+        font-family: var(--font-mono);
+        color: var(--text-muted);
+        background: rgba(255,255,255,0.05);
+        padding: 2px 8px;
+        border-radius: 4px;
+        display: inline-block;
+    }
+
+    .about-desc-box {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .about-desc-box p {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.5;
+        margin: 2px 0;
+    }
+
+    .about-action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .btn-about-action {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text-main);
+        height: 36px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.2s;
+    }
+
+    .btn-about-action:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-about-action.primary {
+        grid-column: 1 / -1; /* 占据整行 */
+        background: rgba(122, 162, 247, 0.1);
+        border-color: rgba(122, 162, 247, 0.3);
+        color: var(--accent);
+        font-weight: 600;
+    }
+
+    .btn-about-action.primary:hover {
+        background: rgba(122, 162, 247, 0.2);
+    }
+    
+    .btn-about-action.checking i {
+         animation: spin 1s linear infinite;
+    }
+
+    .update-status-container {
+        min-height: 20px;
+        margin-top: 10px;
+        text-align: center;
+    }
+
+    .update-status-text {
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+    
+    .update-status-text.has-update { color: var(--success); }
+    .update-status-text.error { color: var(--danger); }
+</style>
+
+<script>
+    // IPC API (由 preload 脚本注入)
+    const api = window.launcherAPI || {
+        // 开发模式下的 mock API
+        getInstances: async () => [],
+        startInstance: async (id) => ({ success: false, message: '未连接主进程' }),
+        stopInstance: async (id) => ({ success: false, message: '未连接主进程' }),
+        getRunningInstances: async () => [],
+        onInstanceStatusChange: (callback) => {},
+        onInstanceListChange: (callback) => {},
+        onInstanceCreated: (callback) => {},
+        openFolder: async (type, id) => {},
+        deleteInstance: async (id) => ({ success: false, message: '未连接主进程' }),
+        duplicateInstance: async (id) => ({ success: false, message: '未连接主进程' }),
+        updateInstanceSettings: async (id, updates) => ({ success: false, message: '未连接主进程' }),
+        createInstance: async () => {},
+        createShortcut: async (id) => ({ success: false, message: '未连接主进程' }),
+    };
+
+    // 状态管理
+    let instances = [];
+    let runningInstanceIds = new Set();
+    let startingInstanceIds = new Set(); // 跟踪正在启动的实例
+    let updatingInstanceIds = new Set(); // 跟踪正在更新的实例
+
+    // DOM 元素
+    const instanceListEl = document.getElementById('instanceList');
+    const runningCountEl = document.getElementById('runningCount');
+    const totalCountEl = document.getElementById('totalCount');
+    const btnCreateInstance = document.getElementById('btnCreateInstance');
+
+    // 格式化日期
+    function formatDate(dateStr) {
+        if (!dateStr) return '从未启动';
+        const date = new Date(dateStr);
+        const now = new Date();
+        const diff = now - date;
+        
+        if (diff < 60000) return '刚刚';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小时前`;
+        
+        return date.toLocaleDateString('zh-CN', {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    // 格式化版本日期
+    function formatVersionDate(dateStr) {
+        if (!dateStr || dateStr === 'unknown') return '未知';
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        });
+    }
+
+    // 渲染实例卡片
+    function renderInstance(instance) {
+        const isRunning = runningInstanceIds.has(instance.id);
+        const isStarting = startingInstanceIds.has(instance.id);
+        const isUpdating = updatingInstanceIds.has(instance.id);
+        
+        let statusClass = '';
+        let statusText = '已停止';
+        
+        if (isRunning) {
+            statusClass = 'running';
+            statusText = '运行中';
+        } else if (isUpdating) {
+            statusClass = 'starting'; // 复用 starting 的样式（黄色脉冲）
+            statusText = '更新中...';
+        } else if (isStarting) {
+            statusClass = 'starting';
+            statusText = '启动中...';
+        }
+        
+        const branchName = instance.version?.branch || 'release';
+        const branchClass = branchName === 'release' ? 'release' : (branchName === 'staging' ? 'staging' : 'other');
+        const isBusy = isStarting || isUpdating;
+        
+        // 全局忙碌状态：如果有任何实例正在启动，则禁用所有实例的“启动”按钮
+        const isAnyStarting = startingInstanceIds.size > 0;
+        const disableStart = !isRunning && (isBusy || isAnyStarting);
+        const disableStop = isRunning && isBusy; // 停止按钮只有在自身处于忙碌（如更新中）时禁用
+        
+        return `
+            <div class="instance-row ${statusClass}" data-id="${instance.id}">
+                <div class="status-indicator"></div>
+                
+                <div class="info-main">
+                    <div class="name-row">
+                        <span class="instance-name">${instance.name}</span>
+                        ${instance.version?.tag ? `<span class="tag version">${instance.version.tag}</span>` : `<span class="tag version">未知版本</span>`}
+                    </div>
+                    <div class="instance-path">
+                        <span class="branch-badge ${branchClass}">${branchName}</span>
+                        ${instance.version?.commit ? `<span class="commit-hash"><i class="fa-solid fa-hashtag" style="font-size: 9px; margin-right: 4px;"></i>${instance.version.commit}</span>` : ''}
+                    </div>
+                </div>
+
+                <div class="info-details">
+                    <div class="detail-group">
+                        <span class="detail-label"><i class="fa-solid fa-network-wired"></i> 端口</span>
+                        <span class="detail-value">${instance.port}</span>
+                    </div>
+                    <div class="detail-group">
+                        <span class="detail-label"><i class="fa-regular fa-calendar"></i> 版本日期</span>
+                        <span class="detail-value">${formatVersionDate(instance.version?.commitDate)}</span>
+                    </div>
+                    <div class="detail-group">
+                        <span class="detail-label"><i class="fa-solid fa-clock-rotate-left"></i> 上次启动</span>
+                        <span class="detail-value">${formatDate(instance.lastLaunched)}</span>
+                    </div>
+                </div>
+
+                <div class="info-status">
+                    <div class="status-dot"></div>
+                    <span class="status-text">${statusText}</span>
+                </div>
+
+                <div class="actions">
+                    <button class="btn-toggle ${isRunning ? 'btn-stop' : 'btn-start'}" 
+                            onclick="handleToggle('${instance.id}')"
+                            id="btn-toggle-${instance.id}"
+                            ${isRunning ? (disableStop ? 'disabled' : '') : (disableStart ? 'disabled' : '')}>
+                        <i class="fa-solid ${isRunning ? 'fa-stop' : (isBusy ? 'fa-spinner fa-spin' : 'fa-play')}"></i>
+                        ${isRunning ? '停止' : (isUpdating ? '更新中...' : (isStarting ? '启动中...' : '启动'))}
+                    </button>
+
+                    <button class="btn-icon" title="设置" onclick="handleSettings('${instance.id}')" ${isBusy ? 'disabled' : ''}>
+                        <i class="fa-solid fa-sliders"></i>
+                    </button>
+                    
+                    <div class="more-actions-dropdown">
+                        <button class="btn-icon" title="更多操作">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+                        <div class="dropdown-menu">
+                            <button class="dropdown-item" onclick="handleUpdate('${instance.id}')" ${isBusy || isRunning ? 'disabled' : ''}>
+                                <i class="fa-solid fa-rotate"></i>
+                                <span>检查更新</span>
+                            </button>
+                            <button class="dropdown-item" onclick="handleOpenFolder('${instance.id}')">
+                                <i class="fa-regular fa-folder-open"></i>
+                                <span>打开文件夹</span>
+                            </button>
+                            <button class="dropdown-item" onclick="handleDuplicate('${instance.id}')">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>复制实例</span>
+                            </button>
+                            <button class="dropdown-item" onclick="handleCreateShortcut('${instance.id}')">
+                                <i class="fa-solid fa-link"></i>
+                                <span>创建桌面快捷方式</span>
+                            </button>
+                            <div style="border-top: 1px solid var(--border); margin: 4px 0;"></div>
+                            <button class="dropdown-item delete" onclick="handleDelete('${instance.id}')">
+                                <i class="fa-regular fa-trash-can"></i>
+                                <span>删除实例</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 渲染空状态
+    function renderEmptyState() {
+        return `
+            <div class="empty-state">
+                <i class="fa-regular fa-folder-open"></i>
+                <h3>还没有实例</h3>
+                <p>点击上方"创建新实例"按钮来创建你的第一个 SillyTavern 实例</p>
+            </div>
+        `;
+    }
+
+    // 更新统计数据
+    function updateStats() {
+        const running = runningInstanceIds.size;
+        const total = instances.length;
+        
+        runningCountEl.textContent = running;
+        totalCountEl.textContent = total;
+    }
+
+    // 渲染实例列表
+    function render() {
+        if (instances.length === 0) {
+            instanceListEl.innerHTML = renderEmptyState();
+        } else {
+            instanceListEl.innerHTML = instances.map(renderInstance).join('');
+        }
+        updateStats();
+    }
+
+    // 加载实例列表
+    async function loadInstances() {
+        try {
+            // 首次加载才显示 loading，防止刷新闪烁
+            if (instanceListEl.children.length === 0) {
+                 instanceListEl.innerHTML = '<div class="loading"><i class="fa-solid fa-spinner"></i></div>';
+            }
+            
+            instances = await api.getInstances();
+            const running = await api.getRunningInstances();
+            runningInstanceIds = new Set(running.map(r => r.id));
+            
+            render();
+        } catch (error) {
+            console.error('加载实例失败:', error);
+            instanceListEl.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h3>加载失败</h3>
+                    <p>${error.message}</p>
+                </div>
+            `;
+        }
+    }
+
+    // 启动/停止实例
+    async function handleToggle(id) {
+        const btn = document.getElementById(`btn-toggle-${id}`);
+        const row = document.querySelector(`.instance-row[data-id="${id}"]`);
+        const isRunning = runningInstanceIds.has(id);
+        
+        // 禁用按钮
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 处理中...';
+        
+        try {
+            if (isRunning) {
+                const result = await api.stopInstance(id);
+                if (result.success) {
+                    runningInstanceIds.delete(id);
+                } else {
+                    alert('停止失败: ' + result.message);
+                }
+            } else {
+                // 显示启动中状态
+                row?.classList.add('starting');
+                
+                const result = await api.startInstance(id);
+                if (result.success) {
+                    runningInstanceIds.add(id);
+                } else {
+                    alert('启动失败: ' + result.message);
+                }
+            }
+        } catch (error) {
+            alert('操作失败: ' + error.message);
+        }
+        
+        render();
+    }
+
+    // 打开文件夹
+    async function handleOpenFolder(id) {
+        await api.openFolder('instance', id);
+    }
+
+    // ============ 设置模态对话框 ============
+    
+    // 当前正在编辑的实例
+    let editingInstanceId = null;
+    let editingInstanceData = null;
+
+    // 模态对话框 DOM 元素
+    const settingsModal = document.getElementById('settingsModal');
+    const settingsModalTitle = document.getElementById('settingsModalTitle');
+    const settingsNameInput = document.getElementById('settingsName');
+    const settingsPortInput = document.getElementById('settingsPort');
+    const settingsPortHint = document.getElementById('settingsPortHint');
+    const settingsAutoUpdateToggle = document.getElementById('settingsAutoUpdate');
+
+    // 显示设置模态
+    function handleSettings(id) {
+        const instance = instances.find(i => i.id === id);
+        if (!instance) return;
+
+        editingInstanceId = id;
+        editingInstanceData = { ...instance };
+
+        // 填充表单
+        settingsModalTitle.textContent = `设置 - ${instance.name}`;
+        settingsNameInput.value = instance.name;
+        settingsPortInput.value = instance.port;
+        
+        // 检查是否运行中
+        const isRunning = runningInstanceIds.has(id);
+        if (isRunning) {
+            settingsPortInput.disabled = true;
+            settingsPortHint.textContent = '实例运行中，无法修改端口';
+            settingsPortHint.classList.add('warning');
+        } else {
+            settingsPortInput.disabled = false;
+            settingsPortHint.textContent = '建议使用 8000-8999 范围的端口';
+            settingsPortHint.classList.remove('warning');
+        }
+
+        // 设置自动更新开关
+        if (instance.autoUpdate) {
+            settingsAutoUpdateToggle.classList.add('active');
+        } else {
+            settingsAutoUpdateToggle.classList.remove('active');
+        }
+
+        // 显示模态
+        settingsModal.classList.add('active');
+        settingsNameInput.focus();
+    }
+
+    // 关闭设置模态
+    function closeSettingsModal() {
+        settingsModal.classList.remove('active');
+        editingInstanceId = null;
+        editingInstanceData = null;
+    }
+
+    // 切换自动更新
+    function toggleAutoUpdate() {
+        settingsAutoUpdateToggle.classList.toggle('active');
+    }
+
+    // 保存设置
+    async function saveSettings() {
+        if (!editingInstanceId) return;
+
+        const newName = settingsNameInput.value.trim();
+        const newPort = parseInt(settingsPortInput.value, 10);
+        const newAutoUpdate = settingsAutoUpdateToggle.classList.contains('active');
+
+        // 验证
+        if (!newName) {
+            alert('请输入实例名称');
+            settingsNameInput.focus();
+            return;
+        }
+
+        if (isNaN(newPort) || newPort < 1 || newPort > 65535) {
+            alert('请输入有效的端口号（1-65535）');
+            settingsPortInput.focus();
+            return;
+        }
+
+        // 构建更新对象
+        const updates = {};
+        if (newName !== editingInstanceData.name) {
+            updates.name = newName;
+        }
+        if (newPort !== editingInstanceData.port && !settingsPortInput.disabled) {
+            updates.port = newPort;
+        }
+        if (newAutoUpdate !== editingInstanceData.autoUpdate) {
+            updates.autoUpdate = newAutoUpdate;
+        }
+
+        // 如果没有变化，直接关闭
+        if (Object.keys(updates).length === 0) {
+            closeSettingsModal();
+            return;
+        }
+
+        try {
+            const result = await api.updateInstanceSettings(editingInstanceId, updates);
+            if (result.success) {
+                closeSettingsModal();
+                // UI 会通过 onInstanceListChange 事件自动刷新
+            } else {
+                alert('保存失败: ' + result.message);
+            }
+        } catch (error) {
+            alert('保存失败: ' + error.message);
+        }
+    }
+
+    // 点击模态外部关闭
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) {
+            closeSettingsModal();
+        }
+    });
+
+    // ESC 键关闭模态
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && settingsModal.classList.contains('active')) {
+            closeSettingsModal();
+        }
+    });
+
+    // 删除实例（确认对话框在主进程中显示）
+    async function handleDelete(id) {
+        try {
+            const result = await api.deleteInstance(id);
+            // 主进程会处理确认对话框和刷新
+            if (!result.success && result.message !== '已取消') {
+                alert('删除失败: ' + result.message);
+            }
+        } catch (error) {
+            alert('删除失败: ' + error.message);
+        }
+    }
+
+    // 复制实例
+    async function handleDuplicate(id) {
+        try {
+            // 主进程会处理确认对话框、复制过程和刷新
+            await api.duplicateInstance(id);
+        } catch (error) {
+            alert('复制失败: ' + error.message);
+        }
+    }
+
+    // 创建桌面快捷方式
+    async function handleCreateShortcut(id) {
+        try {
+            // 主进程会处理创建快捷方式并显示结果对话框
+            await api.createShortcut(id);
+        } catch (error) {
+            alert('创建快捷方式失败: ' + error.message);
+        }
+    }
+
+    // ============ 关于对话框逻辑 ============
+    const aboutModal = document.getElementById('aboutModal');
+    const btnAbout = document.getElementById('btnAbout');
+    const aboutVersionEl = document.getElementById('aboutVersion');
+    const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+    const updateStatusEl = document.getElementById('updateStatus');
+
+    // 打开关于对话框
+    btnAbout.addEventListener('click', async () => {
+        aboutModal.classList.add('active');
+        
+        // 加载应用信息
+        try {
+            const info = await api.getAppInfo();
+            aboutVersionEl.textContent = `v${info.version}`;
+        } catch (error) {
+            console.error('获取应用信息失败:', error);
+        }
+        
+        // 清空更新状态
+        updateStatusEl.textContent = '';
+        updateStatusEl.className = 'update-status';
+    });
+
+    // 关闭关于对话框
+    function closeAboutModal() {
+        aboutModal.classList.remove('active');
+    }
+
+    // 点击模态外部关闭
+    aboutModal.addEventListener('click', (e) => {
+        if (e.target === aboutModal) {
+            closeAboutModal();
+        }
+    });
+
+    // 检查启动器更新
+    async function checkLauncherUpdate() {
+        btnCheckUpdate.disabled = true;
+        btnCheckUpdate.classList.add('checking');
+        updateStatusEl.textContent = '正在检查更新...';
+        updateStatusEl.className = 'update-status-text';
+
+        try {
+            const result = await api.checkLauncherUpdate();
+            
+            if (result.error) {
+                updateStatusEl.textContent = result.error;
+                updateStatusEl.className = 'update-status-text error';
+            } else if (result.hasUpdate) {
+                updateStatusEl.innerHTML = `<span>发现新版本: v${result.latestVersion}</span><br><a href="#" onclick="openLink('${result.releaseUrl}'); return false;" style="color: var(--accent);">点击前往下载</a>`;
+                updateStatusEl.className = 'update-status-text has-update';
+            } else {
+                updateStatusEl.textContent = `当前已是最新版本 (v${result.currentVersion})`;
+                updateStatusEl.className = 'update-status-text';
+            }
+        } catch (error) {
+            updateStatusEl.textContent = '检查更新失败: ' + error.message;
+            updateStatusEl.className = 'update-status-text error';
+        } finally {
+            btnCheckUpdate.disabled = false;
+            btnCheckUpdate.classList.remove('checking');
+        }
+    }
+
+    // 打开外部链接
+    function openLink(url) {
+        api.openExternalLink?.(url);
+    }
+
+    // 创建实例
+    btnCreateInstance.addEventListener('click', async () => {
+        await api.createInstance();
+    });
+
+    // 监听实例状态变化
+    api.onInstanceStatusChange?.((event) => {
+        const { id, status } = event;
+        if (status === 'running') {
+            runningInstanceIds.add(id);
+            startingInstanceIds.delete(id);
+            updatingInstanceIds.delete(id);
+        } else if (status === 'stopped') {
+            runningInstanceIds.delete(id);
+            startingInstanceIds.delete(id);
+            updatingInstanceIds.delete(id);
+        } else if (status === 'starting') {
+            startingInstanceIds.add(id);
+            updatingInstanceIds.delete(id);
+        } else if (status === 'updating') {
+            updatingInstanceIds.add(id);
+            startingInstanceIds.delete(id);
+        }
+        render();
+    });
+
+    // 监听实例创建完成事件
+    api.onInstanceCreated?.(() => {
+        loadInstances();
+    });
+
+    // 监听实例列表变化（新增、删除、配置更新）
+    api.onInstanceListChange?.(() => {
+        loadInstances();
+    });
+
+    // 初始化
+    loadInstances();
+
+    // 定时刷新状态
+    setInterval(async () => {
+        try {
+            const running = await api.getRunningInstances();
+            const newIds = new Set(running.map(r => r.id));
+            
+            // 检查是否有变化
+            if (newIds.size !== runningInstanceIds.size || 
+                [...newIds].some(id => !runningInstanceIds.has(id))) {
+                runningInstanceIds = newIds;
+                render();
+            }
+        } catch (e) {
+            // 忽略刷新错误
+        }
+    }, 2000);
+    // 手动更新实例
+    async function handleUpdate(id) {
+        try {
+            await api.updateInstance(id);
+            // 主进程会处理UI反馈
+        } catch (error) {
+            alert('更新请求失败: ' + error.message);
+        }
+    }
+</script>
+
+</body>
+</html>

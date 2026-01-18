@@ -1,0 +1,44 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Install Dependencies
+      # npm ci works best with package-lock.json and runs postinstall automatically (downloading local node runtime)
+      run: npm ci
+
+    - name: Build Application
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Only publish on push to main/master branches, not on Pull Requests
+      run: |
+        if ("${{ github.event_name }}" -eq "push") {
+          npm run build:all -- --publish always
+        } else {
+          npm run build:all -- --publish never
+        }
+
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: SillyTavern-Launcher-Build
+        path: |
+          dist/*.exe
+          dist/*.zip

@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建新实例 - SillyTavern Launcher</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0f111a;
+            --bg-panel: #1a1b26;
+            --bg-item: #24283b;
+            --bg-item-hover: #292e42;
+            --text-main: #c0caf5;
+            --text-muted: #565f89;
+            --accent: #7aa2f7;
+            --success: #9ece6a;
+            --danger: #f7768e;
+            --warning: #e0af68;
+            --border: #2f3549;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部标题栏 */
+        header {
+            height: 56px;
+            background: linear-gradient(180deg, var(--bg-panel) 0%, rgba(26, 27, 38, 0.95) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            -webkit-app-region: drag;
+            flex-shrink: 0;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .header-title i {
+            color: var(--accent);
+            font-size: 18px;
+        }
+
+        .btn-close {
+            -webkit-app-region: no-drag;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-close:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+            background: rgba(247, 118, 142, 0.1);
+        }
+
+        /* 步骤指示器 */
+        .steps-indicator {
+            display: flex;
+            justify-content: center;
+            padding: 24px;
+            gap: 8px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active {
+            background: rgba(122, 162, 247, 0.1);
+            color: var(--accent);
+        }
+
+        .step-item.completed {
+            color: var(--success);
+        }
+
+        .step-number {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .step-item.completed .step-number {
+            background: var(--success);
+            border-color: var(--success);
+            color: var(--bg-dark);
+        }
+
+        .step-connector {
+            width: 40px;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .step-item.completed + .step-connector {
+            background: var(--success);
+        }
+
+        /* 主内容区 */
+        .container {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .step-content {
+            width: 100%;
+            max-width: 500px;
+            display: none;
+        }
+
+        .step-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .step-description {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        /* 表单元素 */
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-item);
+            color: var(--text-main);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-input.error {
+            border-color: var(--danger);
+        }
+
+        .form-error {
+            font-size: 12px;
+            color: var(--danger);
+            margin-top: 6px;
+            display: none;
+        }
+
+        .form-error.show {
+            display: block;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* 选择器卡片 */
+        .selector-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .selector-card {
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg-item);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .selector-card:hover {
+            border-color: var(--accent);
+            background: var(--bg-item-hover);
+        }
+
+        .selector-card.selected {
+            border-color: var(--accent);
+            background: rgba(122, 162, 247, 0.1);
+        }
+
+        .selector-card .card-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .selector-card .card-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Release 列表 */
+        .release-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-item);
+        }
+
+        .release-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .release-item:last-child {
+            border-bottom: none;
+        }
+
+        .release-item:hover {
+            background: var(--bg-item-hover);
+        }
+
+        .release-item.selected {
+            background: rgba(122, 162, 247, 0.1);
+        }
+
+        .release-name {
+            font-weight: 500;
+        }
+
+        .release-date {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .release-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .release-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .release-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* 配置选项 */
+        .config-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: var(--bg-item);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .config-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .config-label {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .config-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .port-input {
+            width: 100px;
+            text-align: center;
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+        }
+
+        /* 开关 */
+        .switch {
+            width: 44px;
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .switch.active {
+            background: var(--accent);
+        }
+
+        .switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.2s ease;
+        }
+
+        .switch.active::after {
+            left: 23px;
+        }
+
+        /* 进度显示 */
+        .progress-container {
+            text-align: center;
+        }
+
+        .progress-icon {
+            font-size: 48px;
+            color: var(--accent);
+            margin-bottom: 24px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .progress-stage {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .progress-message {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-item);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent) 0%, #5d8df7 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-percent {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .progress-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding: 10px 16px;
+            background: var(--bg-item);
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .progress-details.hidden {
+            display: none;
+        }
+
+        .progress-speed {
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .progress-size {
+            font-family: 'Cascadia Code', 'Fira Code', monospace;
+            color: var(--text-muted);
+        }
+
+        /* 完成状态 */
+        .complete-container {
+            text-align: center;
+        }
+
+        .complete-icon {
+            font-size: 64px;
+            color: var(--success);
+            margin-bottom: 24px;
+        }
+
+        .complete-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .complete-message {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+
+        /* 底部按钮区 */
+        .footer {
+            padding: 20px 32px;
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-muted);
+            color: var(--text-main);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, #5d8df7 100%);
+            border: none;
+            color: var(--bg-dark);
+            box-shadow: 0 2px 8px rgba(122, 162, 247, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(122, 162, 247, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #7cc04a 100%);
+            border: none;
+            color: var(--bg-dark);
+        }
+
+        /* 加载状态 */
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 17, 26, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 导入数据样式 */
+        .import-section {
+            margin-top: 8px;
+            padding: 16px;
+            background: var(--bg-item);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .import-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .import-select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .import-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.1);
+        }
+
+        .import-select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .import-warning {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(255, 158, 100, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--warning);
+            line-height: 1.5;
+        }
+
+        .import-warning i {
+            margin-right: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-title">
+        <i class="fa-solid fa-plus-circle"></i>
+        <span>创建新实例</span>
+    </div>
+    <button class="btn-close" id="btnClose" title="取消">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+</header>
+
+<div class="steps-indicator">
+    <div class="step-item active" data-step="1">
+        <div class="step-number">1</div>
+        <span>名称</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item" data-step="2">
+        <div class="step-number">2</div>
+        <span>版本</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item" data-step="3">
+        <div class="step-number">3</div>
+        <span>配置</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item" data-step="4">
+        <div class="step-number">4</div>
+        <span>安装</span>
+    </div>
+</div>
+
+<div class="container">
+    <!-- 步骤 1: 名称 -->
+    <div class="step-content active" data-step="1">
+        <h2 class="step-title">为实例命名</h2>
+        <p class="step-description">给你的 SillyTavern 实例起一个便于识别的名称</p>
+        
+        <div class="form-group">
+            <label class="form-label">实例名称</label>
+            <input type="text" class="form-input" id="instanceName" 
+                   placeholder="例如：我的酒馆、测试版、旧版备份..." maxlength="50">
+            <div class="form-error" id="nameError">请输入实例名称</div>
+            <div class="form-hint">名称将显示在启动器列表中</div>
+        </div>
+    </div>
+
+    <!-- 步骤 2: 版本选择 -->
+    <div class="step-content" data-step="2">
+        <h2 class="step-title">选择版本</h2>
+        <p class="step-description">选择要安装的 SillyTavern 版本</p>
+        
+        <div class="form-group">
+            <label class="form-label">分支</label>
+            <div class="selector-grid" id="branchSelector">
+                <div class="selector-card selected" data-branch="release">
+                    <div class="card-title">📦 Release</div>
+                    <div class="card-desc">稳定版本，推荐使用</div>
+                </div>
+                <div class="selector-card" data-branch="staging">
+                    <div class="card-title">🧪 Staging</div>
+                    <div class="card-desc">预发布版本，包含新功能</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">版本标签 <span style="color: var(--text-muted); font-weight: 400;">(可选)</span></label>
+            <div class="release-list" id="releaseList">
+                <div class="release-item selected" data-tag="">
+                    <span class="release-name">最新版本</span>
+                    <span class="release-date">自动获取最新</span>
+                </div>
+                <!-- 动态填充 -->
+            </div>
+            <div class="form-hint" id="releaseLoading" class="hidden">
+                <i class="fa-solid fa-spinner fa-spin"></i> 正在加载版本列表...
+            </div>
+            <div class="form-hint hidden" id="rateLimitWarning" style="color: var(--warning);">
+                <i class="fa-solid fa-triangle-exclamation"></i> 达到每小时 GitHub API 速率限制，无法加载版本列表。继续下一步将默认使用最新版本。
+            </div>
+        </div>
+    </div>
+
+    <!-- 步骤 3: 配置 -->
+    <div class="step-content" data-step="3">
+        <h2 class="step-title">配置选项</h2>
+        <p class="step-description">设置实例的端口和其他选项</p>
+        
+        <div class="config-row">
+            <div class="config-info">
+                <span class="config-label">服务器端口</span>
+                <span class="config-hint">每个实例需要使用不同的端口</span>
+            </div>
+            <input type="number" class="form-input port-input" id="portInput" 
+                   min="1024" max="65535" value="8000">
+        </div>
+
+        <div class="config-row">
+            <div class="config-info">
+                <span class="config-label">自动检查更新</span>
+                <span class="config-hint">启动时自动检查更新</span>
+            </div>
+            <div class="switch" id="autoUpdateSwitch"></div>
+        </div>
+
+        <div class="config-row">
+            <div class="config-info">
+                <span class="config-label">
+                    <i class="fa-solid fa-bolt" style="color: var(--warning); margin-right: 6px;"></i>
+                    使用国内镜像
+                </span>
+                <span class="config-hint">通过镜像加速下载</span>
+            </div>
+            <div class="switch" id="useMirrorSwitch"></div>
+        </div>
+
+        <div class="import-section">
+            <div class="import-header">
+                <div class="config-info">
+                    <span class="config-label">导入数据</span>
+                    <span class="config-hint">从已有实例导入角色、聊天记录等数据</span>
+                </div>
+                <div class="switch" id="importDataSwitch"></div>
+            </div>
+            <select class="import-select" id="importSourceSelect" disabled>
+                <option value="">-- 选择源实例 --</option>
+            </select>
+            <div class="import-warning hidden" id="importWarning">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <strong>兼容性警告:</strong> 不同版本的 SillyTavern 之间可能存在数据格式差异。
+                如果源实例的版本与新实例差距较大，导入的数据可能会出现不兼容问题，
+                包括但不限于：角色卡显示异常、聊天记录丢失、配置文件损坏等。
+                <br><br>
+                建议仅在相近版本之间导入数据，并在操作前备份重要数据。
+            </div>
+        </div>
+    </div>
+
+    <!-- 步骤 4: 安装进度 -->
+    <div class="step-content" data-step="4">
+        <div class="progress-container" id="progressContainer">
+            <i class="fa-solid fa-cloud-arrow-down progress-icon"></i>
+            <div class="progress-stage" id="progressStage">正在准备...</div>
+            <div class="progress-message" id="progressMessage">请稍候</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-percent" id="progressPercent">0%</div>
+            <div class="progress-details hidden" id="progressDetails">
+                <span class="progress-speed" id="progressSpeed"><i class="fa-solid fa-gauge-high"></i> -- /s</span>
+                <span class="progress-size" id="progressSize">-- / --</span>
+            </div>
+            <button class="btn btn-secondary" id="btnCancel" style="margin-top: 24px;" title="取消当前创建操作">
+                <i class="fa-solid fa-stop"></i>
+                取消创建
+            </button>
+        </div>
+
+        <div class="complete-container hidden" id="completeContainer">
+            <i class="fa-solid fa-check-circle complete-icon"></i>
+            <h2 class="complete-title">创建完成!</h2>
+            <p class="complete-message">实例已创建成功，你可以在启动器中找到它</p>
+        </div>
+
+        <div class="complete-container hidden" id="failedContainer">
+            <i class="fa-solid fa-times-circle complete-icon" style="color: var(--danger);"></i>
+            <h2 class="complete-title" id="failedTitle">创建失败</h2>
+            <p class="complete-message" id="failedMessage">未知错误</p>
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn btn-secondary" id="btnRetry">
+                    <i class="fa-solid fa-redo"></i>
+                    重试
+                </button>
+                <button class="btn btn-secondary" id="btnBackToConfig">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    返回修改
+                </button>
+            </div>
+        </div>
+
+        <div class="complete-container hidden" id="cancelledContainer">
+            <i class="fa-solid fa-ban complete-icon" style="color: var(--warning);"></i>
+            <h2 class="complete-title">已取消</h2>
+            <p class="complete-message">创建操作已取消，可以重新开始或返回修改配置</p>
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn btn-primary" id="btnRestartFromCancel">
+                    <i class="fa-solid fa-redo"></i>
+                    重新开始
+                </button>
+                <button class="btn btn-secondary" id="btnBackFromCancel">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    返回修改
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    <button class="btn btn-secondary" id="btnBack">
+        <i class="fa-solid fa-arrow-left"></i>
+        返回
+    </button>
+    <button class="btn btn-primary" id="btnNext">
+        下一步
+        <i class="fa-solid fa-arrow-right"></i>
+    </button>
+</footer>
+
+<script>
+    // IPC API (由 preload 脚本注入)
+    const api = window.createAPI || {
+        getBranches: async () => ['release', 'staging'],
+        getReleases: async () => [],
+        getNextPort: async () => 8000,
+        createInstance: async (options) => ({ success: false, message: '未连接主进程' }),
+        onProgress: (callback) => {},
+        close: () => {},
+    };
+
+    // 状态管理
+    let currentStep = 1;
+    const totalSteps = 4;
+    
+    let formData = {
+        name: '',
+        branch: 'release',
+        tag: '',
+        port: 8000,
+        autoUpdate: false,
+        useMirror: false,
+        importData: false,
+        importSourceId: '',
+    };
+
+    let releases = [];
+    let isCreating = false;
+    let existingInstances = [];
+
+    // DOM 元素
+    const stepIndicators = document.querySelectorAll('.step-item');
+    const stepContents = document.querySelectorAll('.step-content');
+    const btnBack = document.getElementById('btnBack');
+    const btnNext = document.getElementById('btnNext');
+    const btnClose = document.getElementById('btnClose');
+
+    // 更新步骤指示器
+    function updateStepIndicators() {
+        stepIndicators.forEach((indicator, index) => {
+            const stepNum = index + 1;
+            indicator.classList.remove('active', 'completed');
+            
+            if (stepNum < currentStep) {
+                indicator.classList.add('completed');
+                indicator.querySelector('.step-number').innerHTML = '<i class="fa-solid fa-check"></i>';
+            } else if (stepNum === currentStep) {
+                indicator.classList.add('active');
+                indicator.querySelector('.step-number').textContent = stepNum;
+            } else {
+                indicator.querySelector('.step-number').textContent = stepNum;
+            }
+        });
+    }
+
+    // 显示当前步骤
+    function showStep(step) {
+        stepContents.forEach(content => {
+            content.classList.remove('active');
+            if (parseInt(content.dataset.step) === step) {
+                content.classList.add('active');
+            }
+        });
+
+        // 更新按钮状态
+        btnBack.style.visibility = step === 1 ? 'hidden' : 'visible';
+        
+        if (step === 4) {
+            if (isCreating) {
+                btnNext.classList.add('hidden');
+                btnBack.classList.add('hidden');
+            } else {
+                btnNext.innerHTML = '<i class="fa-solid fa-check"></i> 完成';
+                btnNext.classList.remove('btn-primary');
+                btnNext.classList.add('btn-success');
+            }
+        } else if (step === 3) {
+            btnNext.innerHTML = '<i class="fa-solid fa-rocket"></i> 开始安装';
+            btnNext.classList.remove('btn-success', 'hidden');
+            btnNext.classList.add('btn-primary');
+            btnBack.classList.remove('hidden');
+        } else {
+            btnNext.innerHTML = '下一步 <i class="fa-solid fa-arrow-right"></i>';
+            btnNext.classList.remove('btn-success', 'hidden');
+            btnNext.classList.add('btn-primary');
+            btnBack.classList.remove('hidden');
+        }
+
+        updateStepIndicators();
+    }
+
+    // 验证当前步骤
+    function validateStep(step) {
+        if (step === 1) {
+            const name = document.getElementById('instanceName').value.trim();
+            const nameError = document.getElementById('nameError');
+            const nameInput = document.getElementById('instanceName');
+            
+            if (!name) {
+                nameError.textContent = '请输入实例名称';
+                nameError.classList.add('show');
+                nameInput.classList.add('error');
+                return false;
+            }
+            
+            nameError.classList.remove('show');
+            nameInput.classList.remove('error');
+            formData.name = name;
+            return true;
+        }
+        
+        return true;
+    }
+
+    // 下一步
+    async function goNext() {
+        if (currentStep === 4 && !isCreating) {
+            // 完成，关闭窗口
+            api.close();
+            return;
+        }
+
+        if (!validateStep(currentStep)) {
+            return;
+        }
+
+        if (currentStep < totalSteps) {
+            currentStep++;
+            showStep(currentStep);
+
+            // 步骤特定初始化
+            if (currentStep === 2) {
+                loadReleases();
+            } else if (currentStep === 3) {
+                loadNextPort();
+                loadExistingInstances();
+            } else if (currentStep === 4) {
+                startInstallation();
+            }
+        }
+    }
+
+    // 上一步
+    function goBack() {
+        if (currentStep > 1 && !isCreating) {
+            currentStep--;
+            showStep(currentStep);
+        }
+    }
+
+    // 缓存已加载的版本数据
+    const versionCache = {
+        release: null,
+        staging: null
+    };
+
+    // 加载 Release 列表
+    async function loadReleases() {
+        const releaseList = document.getElementById('releaseList');
+        const loadingHint = document.getElementById('releaseLoading');
+        const branchAtStart = formData.branch; // 记录开始加载时的分支
+
+        // 检查缓存
+        if (versionCache[branchAtStart]) {
+            renderReleaseList(branchAtStart, versionCache[branchAtStart]);
+            return;
+        }
+        
+        // 分支特定的加载逻辑
+        if (branchAtStart === 'staging') {
+            try {
+                const stagingCommit = await api.getLatestCommit('staging');
+                // 检查是否还在同一个分支
+                if (formData.branch !== branchAtStart) return;
+
+                versionCache.staging = { releases: [], latestCommit: stagingCommit };
+                renderReleaseList('staging', versionCache.staging);
+            } catch (error) {
+                if (formData.branch !== branchAtStart) return;
+                console.error('加载 Staging 信息失败:', error);
+                // 显示速率限制警告
+                const rateLimitWarning = document.getElementById('rateLimitWarning');
+                rateLimitWarning?.classList.remove('hidden');
+                // 仍渲染一个默认项
+                renderReleaseList('staging', { releases: [], latestCommit: null });
+            }
+            return;
+        }
+        
+        loadingHint?.classList.remove('hidden');
+        
+        try {
+            // 并行获取 releases 和分支最新 commit
+            const [releasesData, latestCommitData] = await Promise.all([
+                api.getReleases(),
+                api.getLatestCommit(branchAtStart),
+            ]);
+            
+            // 检查是否还在同一个分支（防止竞态：如果在加载期间切换了分支）
+            if (formData.branch !== branchAtStart) return;
+
+            versionCache.release = { releases: releasesData, latestCommit: latestCommitData };
+            renderReleaseList('release', versionCache.release);
+        } catch (error) {
+            if (formData.branch !== branchAtStart) return;
+            console.error('加载版本列表失败:', error);
+            // 显示速率限制警告
+            const rateLimitWarning = document.getElementById('rateLimitWarning');
+            rateLimitWarning?.classList.remove('hidden');
+        } finally {
+            if (formData.branch === branchAtStart) {
+                loadingHint?.classList.add('hidden');
+            }
+        }
+    }
+
+    // 渲染版本列表
+    function renderReleaseList(branch, data) {
+        const releaseList = document.getElementById('releaseList');
+        const { releases: releasesData, latestCommit: latestCommitData } = data;
+        
+        if (branch === 'staging') {
+            const commitInfo = latestCommitData?.commit ? `<code style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">${latestCommitData.commit}</code>` : '';
+            const dateInfo = latestCommitData?.date ? new Date(latestCommitData.date).toLocaleDateString('zh-CN') : '自动获取开发版最新代码';
+            releaseList.innerHTML = `
+                <div class="release-item selected" data-tag="">
+                    <span class="release-name">🧪 Staging 最新代码${commitInfo}</span>
+                    <span class="release-date">${dateInfo}</span>
+                </div>
+            `;
+            formData.tag = '';
+            return;
+        }
+
+        // Release 分支渲染
+        const branchLatestCommit = latestCommitData?.commit || '';
+        const branchLatestDate = latestCommitData?.date ? new Date(latestCommitData.date).toLocaleDateString('zh-CN') : '自动获取最新';
+        const latestCommitInfo = branchLatestCommit ? `<code style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">${branchLatestCommit}</code>` : '';
+        
+        let html = `
+            <div class="release-item ${formData.tag === '' ? 'selected' : ''}" data-tag="">
+                <span class="release-name">最新版本${latestCommitInfo}</span>
+                <span class="release-date">${branchLatestDate}</span>
+            </div>
+        `;
+        
+        releasesData.slice(0, 10).forEach(release => {
+            const date = new Date(release.publishedAt).toLocaleDateString('zh-CN');
+            const commitInfo = release.commit ? `<code style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">${release.commit}</code>` : '';
+            html += `
+                <div class="release-item ${formData.tag === release.tagName ? 'selected' : ''}" 
+                        data-tag="${release.tagName}">
+                    <span class="release-name">${release.name}${commitInfo}</span>
+                    <span class="release-date">${date}</span>
+                </div>
+            `;
+        });
+        
+        releaseList.innerHTML = html;
+        
+        // 绑定点击事件
+        releaseList.querySelectorAll('.release-item').forEach(item => {
+            item.addEventListener('click', () => {
+                releaseList.querySelectorAll('.release-item').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                formData.tag = item.dataset.tag;
+            });
+        });
+    }
+
+    // 加载下一个可用端口
+    async function loadNextPort() {
+        try {
+            const port = await api.getNextPort();
+            document.getElementById('portInput').value = port;
+            formData.port = port;
+        } catch (error) {
+            console.error('获取端口失败:', error);
+        }
+    }
+
+    // 加载现有实例列表（用于导入数据）
+    async function loadExistingInstances() {
+        const select = document.getElementById('importSourceSelect');
+        try {
+            existingInstances = await api.getInstances();
+            
+            // 清空并重新填充
+            select.innerHTML = '<option value="">-- 选择源实例 --</option>';
+            existingInstances.forEach(inst => {
+                const versionInfo = inst.version ? ` (${inst.version.branch || 'unknown'})` : '';
+                const option = document.createElement('option');
+                option.value = inst.id;
+                option.textContent = `${inst.name}${versionInfo}`;
+                select.appendChild(option);
+            });
+        } catch (error) {
+            console.error('获取实例列表失败:', error);
+        }
+    }
+
+    // 开始安装
+    async function startInstallation() {
+        isCreating = true;
+        btnNext.classList.add('hidden');
+        btnBack.classList.add('hidden');
+        
+        const progressContainer = document.getElementById('progressContainer');
+        const completeContainer = document.getElementById('completeContainer');
+        const failedContainer = document.getElementById('failedContainer');
+        const cancelledContainer = document.getElementById('cancelledContainer');
+        const progressStage = document.getElementById('progressStage');
+        const progressMessage = document.getElementById('progressMessage');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const btnCancel = document.getElementById('btnCancel');
+        
+        // 重置状态
+        progressContainer.classList.remove('hidden');
+        completeContainer.classList.add('hidden');
+        failedContainer.classList.add('hidden');
+        cancelledContainer.classList.add('hidden');
+        progressBar.style.background = '';
+        progressBar.style.width = '0%';
+        progressStage.textContent = '正在准备...';
+        progressMessage.textContent = '请稍候';
+        progressPercent.textContent = '0%';
+        btnCancel.disabled = false;
+        btnCancel.innerHTML = '<i class="fa-solid fa-stop"></i> 取消创建';
+        
+        // 收集表单数据
+        formData.port = parseInt(document.getElementById('portInput').value) || 8000;
+        formData.autoUpdate = document.getElementById('autoUpdateSwitch').classList.contains('active');
+        formData.useMirror = document.getElementById('useMirrorSwitch').classList.contains('active');
+        
+        // 收集导入数据设置
+        const importSwitch = document.getElementById('importDataSwitch');
+        formData.importData = importSwitch.classList.contains('active');
+        if (formData.importData) {
+            formData.importSourceId = document.getElementById('importSourceSelect').value;
+        } else {
+            formData.importSourceId = '';
+        }
+
+        try {
+            const result = await api.createInstance(formData);
+            
+            if (result.success) {
+                progressContainer.classList.add('hidden');
+                completeContainer.classList.remove('hidden');
+                btnNext.classList.remove('hidden');
+                btnNext.disabled = false;
+                isCreating = false;
+            } else if (result.cancelled) {
+                // 用户取消
+                progressContainer.classList.add('hidden');
+                cancelledContainer.classList.remove('hidden');
+                isCreating = false;
+            } else {
+                // 创建失败
+                progressContainer.classList.add('hidden');
+                failedContainer.classList.remove('hidden');
+                document.getElementById('failedMessage').textContent = result.message || '未知错误';
+                isCreating = false;
+            }
+        } catch (error) {
+            progressContainer.classList.add('hidden');
+            failedContainer.classList.remove('hidden');
+            document.getElementById('failedMessage').textContent = error.message;
+            isCreating = false;
+        }
+    }
+
+    // 取消安装
+    async function cancelInstallation() {
+        const btnCancel = document.getElementById('btnCancel');
+        btnCancel.disabled = true;
+        btnCancel.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 取消中...';
+        
+        try {
+            await api.cancelCreate();
+        } catch (error) {
+            console.error('取消创建失败:', error);
+        }
+    }
+
+    // 重试安装
+    function retryInstallation() {
+        startInstallation();
+    }
+
+    // 返回到配置步骤
+    function backToConfig() {
+        currentStep = 3;
+        isCreating = false;
+        // 重置按钮状态
+        btnNext.classList.remove('hidden', 'btn-success');
+        btnNext.classList.add('btn-primary');
+        btnNext.innerHTML = '<i class="fa-solid fa-rocket"></i> 开始安装';
+        btnBack.classList.remove('hidden');
+        showStep(currentStep);
+    }
+
+    // 格式化字节大小
+    function formatBytes(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+    }
+
+    // 格式化速度
+    function formatSpeed(bytesPerSecond) {
+        if (!bytesPerSecond || bytesPerSecond === 0) return '-- /s';
+        return formatBytes(bytesPerSecond) + '/s';
+    }
+
+    // 监听进度更新
+    api.onProgress?.((data) => {
+        console.log('[Renderer] Received progress:', data);
+        const { stage, message, percent, loaded, total, phase, phaseLabel } = data;
+        
+        const progressStage = document.getElementById('progressStage');
+        const progressMessage = document.getElementById('progressMessage');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressDetails = document.getElementById('progressDetails');
+        const progressSpeed = document.getElementById('progressSpeed');
+        const progressSize = document.getElementById('progressSize');
+        
+        if (stage === 'clone') {
+            progressStage.textContent = '正在下载 SillyTavern...';
+            
+            // 显示对象进度（isomorphic-git 报告的是对象数量，不是字节）
+            if (loaded && total) {
+                progressDetails.classList.remove('hidden');
+                // 显示当前阶段和对象进度
+                const label = phaseLabel || phase || '处理中';
+                progressSpeed.innerHTML = `<i class="fa-solid fa-cube"></i> ${label}`;
+                progressSize.textContent = `${loaded} / ${total}`;
+            } else if (phase === 'prepare') {
+                progressDetails.classList.add('hidden');
+            }
+        } else if (stage === 'deps') {
+            progressStage.textContent = '正在安装依赖...';
+            progressDetails.classList.add('hidden');
+        } else if (stage === 'import') {
+            progressStage.textContent = '正在导入数据...';
+            progressDetails.classList.add('hidden');
+        }
+        
+        progressMessage.textContent = message;
+        progressBar.style.width = `${percent}%`;
+        progressPercent.textContent = `${percent}%`;
+    });
+
+    // 事件绑定
+    btnNext.addEventListener('click', goNext);
+    btnBack.addEventListener('click', goBack);
+    btnClose.addEventListener('click', () => api.close());
+
+    // 取消按钮
+    document.getElementById('btnCancel').addEventListener('click', cancelInstallation);
+
+    // 失败状态按钮
+    document.getElementById('btnRetry').addEventListener('click', retryInstallation);
+    document.getElementById('btnBackToConfig').addEventListener('click', backToConfig);
+
+    // 取消状态按钮
+    document.getElementById('btnRestartFromCancel').addEventListener('click', retryInstallation);
+    document.getElementById('btnBackFromCancel').addEventListener('click', backToConfig);
+
+    // 分支选择器
+    document.getElementById('branchSelector').addEventListener('click', (e) => {
+        const card = e.target.closest('.selector-card');
+        if (card) {
+            const newBranch = card.dataset.branch;
+            if (newBranch !== formData.branch) {
+                document.querySelectorAll('#branchSelector .selector-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                formData.branch = newBranch;
+                formData.tag = ''; // 重置版本标签
+                loadReleases(); // 刷新版本列表
+            }
+        }
+    });
+
+    // 自动更新开关
+    document.getElementById('autoUpdateSwitch').addEventListener('click', function() {
+        this.classList.toggle('active');
+        formData.autoUpdate = this.classList.contains('active');
+    });
+
+    // 国内镜像开关
+    document.getElementById('useMirrorSwitch').addEventListener('click', function() {
+        this.classList.toggle('active');
+        formData.useMirror = this.classList.contains('active');
+    });
+
+    // 端口输入
+    document.getElementById('portInput').addEventListener('change', (e) => {
+        formData.port = parseInt(e.target.value) || 8000;
+    });
+
+    // 导入数据开关
+    document.getElementById('importDataSwitch').addEventListener('click', function() {
+        this.classList.toggle('active');
+        const isActive = this.classList.contains('active');
+        formData.importData = isActive;
+        
+        const select = document.getElementById('importSourceSelect');
+        const warning = document.getElementById('importWarning');
+        
+        select.disabled = !isActive;
+        if (isActive) {
+            warning.classList.remove('hidden');
+        } else {
+            warning.classList.add('hidden');
+            select.value = '';
+            formData.importSourceId = '';
+        }
+    });
+
+    // 导入源选择
+    document.getElementById('importSourceSelect').addEventListener('change', function() {
+        formData.importSourceId = this.value;
+    });
+
+    // 名称输入实时验证
+    document.getElementById('instanceName').addEventListener('input', (e) => {
+        const nameError = document.getElementById('nameError');
+        const nameInput = e.target;
+        
+        if (nameInput.value.trim()) {
+            nameError.classList.remove('show');
+            nameInput.classList.remove('error');
+        }
+    });
+
+    // 回车下一步
+    document.getElementById('instanceName').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            goNext();
+        }
+    });
+
+    // 初始化
+    showStep(1);
+    document.getElementById('instanceName').focus();
+</script>
+
+</body>
+</html>

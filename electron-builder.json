@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.sillytavern.launcher",
+  "productName": "SillyTavern Launcher",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "main.js",
+    "instance-manager.js",
+    "instance-runner.js",
+    "version-provider.js",
+    "shortcut-manager.js",
+    "multi-instance.js",
+    "log-viewer.html",
+    "log-viewer-preload.js",
+    "launcher.html",
+    "launcher-preload.js",
+    "create-instance.html",
+    "create-preload.js",
+    "package.json",
+    "logger.js",
+    "custom-dialog.html",
+    "custom-dialog-preload.js"
+  ],
+  "extraResources": [
+    {
+      "from": "assets/icon.ico",
+      "to": "icon.ico"
+    },
+    {
+      "from": "node-runtime/node-v20.18.1-win-x64/",
+      "to": "node-runtime/"
+    }
+  ],
+  "asar": true,
+  "compression": "maximum",
+  "win": {
+    "target": ["nsis", "zip", "portable"],
+    "icon": "assets/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "artifactName": "${productName}-${version}-Setup.exe"
+  },
+  "portable": {
+    "artifactName": "${productName}-${version}-portable.exe"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "sillytavern-launcher",
+  "version": "1.0.0",
+  "description": "A modern multi-instance launcher for SillyTavern",
+  "main": "main.js",
+  "type": "module",
+  "author": "SillyTavern",
+  "license": "AGPL-3.0",
+  "dependencies": {
+    "ansi-to-html": "^0.7.2",
+    "isomorphic-git": "^1.27.1",
+    "tar": "^7.5.2"
+  },
+  "scripts": {
+    "start": "chcp 65001 > nul && electron .",
+    "postinstall": "npm run download:node",
+    "download:node": "node scripts/download-node.js",
+    "prebuild": "npm run download:node",
+    "build": "electron-builder --win",
+    "build:nsis": "electron-builder --win nsis",
+    "build:zip": "electron-builder --win zip",
+    "build:all": "electron-builder --win nsis zip",
+    "build:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}
